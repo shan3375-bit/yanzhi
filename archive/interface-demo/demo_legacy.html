@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>定位设备工作台 · 内置演示系统</title>
+  <style>
+    :root{font-family:"Microsoft YaHei",system-ui,sans-serif;color:#253047;background:#f5f7fc;font-size:13px}*{box-sizing:border-box}body{margin:0}header{height:60px;background:white;border-bottom:1px solid #e6eaf3;display:flex;align-items:center;justify-content:space-between;padding:0 25px}header strong{font-size:15px}.logo{display:inline-grid;place-items:center;background:#6a60e9;color:white;border-radius:8px;width:28px;height:28px;margin-right:8px}.tag{font-size:10px;color:#827e9e;background:#f1effa;border-radius:5px;padding:4px 7px}main{padding:28px;max-width:850px;margin:auto}.login{background:white;border:1px solid #e6eaf3;border-radius:14px;max-width:350px;margin:10px auto;padding:28px}.eyebrow{font-size:10px;color:#8e87b0;letter-spacing:2px}h1{font-size:21px;margin:9px 0}p{color:#8b93a5;line-height:1.7;font-size:11px}label{display:block;margin-top:15px;color:#6a7388;font-size:11px}input{display:block;margin-top:6px;width:100%;padding:10px 11px;border:1px solid #e0e4ee;border-radius:7px;font:inherit;background:white;outline:none}input:focus{border-color:#8a7ef0;box-shadow:0 0 0 3px #eeeafd}button{font:inherit;border:0;background:#6a60e9;color:white;border-radius:7px;padding:10px 15px;cursor:pointer}button:hover{background:#574ed0}button:disabled{opacity:.55;cursor:default}.login button{width:100%;margin-top:20px}.hint{margin-top:18px;background:#f7f6fd;border:1px solid #eeeaf9;border-radius:7px;padding:9px;font-size:10px;color:#8a84a3}.error{color:#ce4967;font-size:11px}section[hidden],form[hidden]{display:none}.page-heading{display:flex;justify-content:space-between;align-items:center;gap:15px}.counter{background:#edf8f4;border:1px solid #d8eee6;border-radius:8px;color:#359577;padding:8px 12px;font-size:11px}.counter strong{font-size:17px;margin-left:5px}.search{display:flex;gap:8px;margin:18px 0}.search input{margin:0;flex:1}.devices{display:grid;gap:10px}.device{display:flex;align-items:center;gap:12px;background:white;border:1px solid #e5e9f2;border-radius:10px;padding:16px}.device-icon{width:35px;height:35px;background:#eeecfb;color:#766ae4;border-radius:10px;display:grid;place-items:center;font-size:19px}.device-info{flex:1}.device-info strong{font-size:12px}.device-info small{display:block;color:#939cae;font-size:10px;margin-top:5px}.device button{font-size:11px;background:#f0edfc;color:#796be0;padding:7px 11px}.device button:disabled{background:#e9f7f0;color:#409e7c}.status{font-size:10px;color:#329a78}.status.offline{color:#9da6b7}.notice{font-size:10px;color:#8b93a5;text-align:center;margin:24px 0}#search-status{font-size:11px;color:#8a91a5}@media(max-width:480px){main{padding:16px}header{padding:0 16px}.tag{display:none}.login{padding:22px}.device{padding:12px}.device .status{display:none}}
+  </style>
+</head>
+<body>
+  <header><strong><span class="logo">定</span>定位设备工作台</strong><span class="tag">内置演示系统</span></header>
+  <main>
+    <form id="login-form" class="login">
+      <span class="eyebrow">欢迎回来</span><h1>登录设备工作台</h1><p>开始管理设备，关注每一次状态变化。</p>
+      <label for="username">用户名<input id="username" name="username" autocomplete="off" placeholder="请输入用户名" required></label>
+      <label for="password">密码<input id="password" name="password" type="password" autocomplete="off" placeholder="请输入密码" required></label>
+      <div id="login-error" class="error" role="alert"></div>
+      <button id="login-button" type="submit">登录工作台</button><div class="hint">演示账号 demo ／ 密码 demo123</div>
+    </form>
+    <section id="app-panel" hidden>
+      <div class="page-heading"><div><span class="eyebrow">设备中心</span><h1>设备管理</h1><p id="welcome-message">欢迎回来，演示用户</p></div><div class="counter">关注清单<strong id="watch-count">0</strong></div></div>
+      <form id="search-form" class="search"><input id="search-input" aria-label="设备关键词" placeholder="搜索设备名称，例如：定位"><button id="search-button" type="submit">搜索设备</button></form>
+      <p id="search-status" role="status">输入关键词，查找需要关注的设备。</p>
+      <div id="device-list" class="devices" data-loaded="false"></div>
+      <p class="notice">演示页面中的关注仅保留在当前页面，用于验证真实的页面交互。</p>
+    </section>
+  </main>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    let token = '';
+    const watched = new Set();
+    $('login-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      $('login-button').disabled = true;
+      $('login-error').textContent = '';
+      try {
+        const response = await fetch('/mock/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:$('username').value,password:$('password').value})});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || '登录失败');
+        token = result.data.token;
+        $('login-form').hidden = true;
+        $('app-panel').hidden = false;
+        document.body.dataset.loggedIn = 'true';
+        $('welcome-message').textContent = '欢迎回来，' + result.data.user.name;
+      } catch(error) { $('login-error').textContent = error.message; }
+      finally { $('login-button').disabled = false; }
+    });
+    $('search-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      $('search-button').disabled = true;
+      $('device-list').dataset.loaded = 'false';
+      $('search-status').textContent = '正在查询设备…';
+      try {
+        const response = await fetch('/mock/devices?keyword=' + encodeURIComponent($('search-input').value), {headers:{Authorization:'Bearer ' + token}});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || '查询失败');
+        $('device-list').replaceChildren();
+        for (const item of result.data.items) {
+          const row = document.createElement('div'); row.className = 'device';
+          const icon = document.createElement('span'); icon.className = 'device-icon'; icon.textContent = '◎';
+          const info = document.createElement('div'); info.className = 'device-info';
+          const name = document.createElement('strong'); name.textContent = item.name;
+          const identifier = document.createElement('small'); identifier.textContent = item.id;
+          info.append(name, identifier);
+          const status = document.createElement('span'); status.className = 'status ' + (item.status === 'online' ? '' : 'offline'); status.textContent = item.status === 'online' ? '● 在线' : '● 离线';
+          const button = document.createElement('button'); button.type = 'button'; button.dataset.deviceId = item.id;
+          button.textContent = watched.has(item.id) ? '已关注' : '加入关注'; button.disabled = watched.has(item.id);
+          button.addEventListener('click', () => {watched.add(item.id); $('watch-count').textContent = String(watched.size); button.textContent = '已关注'; button.disabled = true;});
+          row.append(icon, info, status, button); $('device-list').append(row);
+        }
+        $('device-list').dataset.loaded = 'true';
+        $('search-status').textContent = '找到 ' + result.data.total + ' 台设备';
+      } catch(error) { $('search-status').textContent = error.message; $('device-list').dataset.error = error.message; }
+      finally { $('search-button').disabled = false; }
+    });
+  </script>
+</body>
+</html>
