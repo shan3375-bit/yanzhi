@@ -19,3 +19,24 @@ htmlcov/
 .vscode/
 Thumbs.db
 Desktop.ini
+
+# 本地凭据、私钥与备份不得上传
+.git-credentials
+.netrc
+_netrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+credentials*.json
+service-account*.json
+secrets/
+backup/
+backups/
+*.bak
+*.dump
+*.db-journal
